@@ -1,6 +1,6 @@
 # OneProfile — Customer Identity Resolution Engine
 
-[![CI](https://github.com/YOUR_USERNAME/oneprofile/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/oneprofile/actions/workflows/ci.yml)
+[![CI](https://github.com/krishnap2905/oneprofile/actions/workflows/ci.yml/badge.svg)](https://github.com/krishnap2905/oneprofile/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/java-21-orange)
 ![Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
