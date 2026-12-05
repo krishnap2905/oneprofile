@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneProfile · Customer identity resolution</title>
+<style>
+  :root { --ink:#16181d; --muted:#6b7280; --line:#e6e8ee; --bg:#f6f7fb; --card:#fff; --brand:#4f46e5;
+          --brand-soft:#eef0ff; --green:#15803d; --green-soft:#e8f6ee; --amber:#b45309; --amber-soft:#fdf3e2;
+          --red:#b91c1c; --red-soft:#fdecec; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+         color:var(--ink); background:var(--bg); }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:14px 32px; display:flex;
+           align-items:center; gap:14px; position:sticky; top:0; z-index:5; }
+  .logo { width:34px; height:34px; border-radius:9px; background:var(--brand); color:#fff; display:grid;
+          place-items:center; font-weight:700; }
+  header h1 { font-size:18px; margin:0; } header .sub { color:var(--muted); font-size:13px; }
+  header .spacer { flex:1; }
+  main { max-width:1280px; margin:0 auto; padding:24px 32px 60px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); padding:7px 14px; border-radius:8px;
+           cursor:pointer; } button:hover { border-color:#c7cbe0; }
+  button.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+  button.small { padding:3px 9px; font-size:12px; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .kpi .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .kpi .value { font-size:26px; font-weight:650; margin-top:2px; }
+  .kpi .note { color:var(--muted); font-size:12px; }
+  .grid2 { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:16px; margin-bottom:16px; }
+  .grid-detail { display:grid; grid-template-columns: 420px 1fr; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 4px; } .card .hint { color:var(--muted); font-size:12.5px; margin:0 0 12px; }
+  .pipeline { display:flex; gap:8px; align-items:stretch; }
+  .step { flex:1; background:var(--brand-soft); border-radius:10px; padding:10px 12px; }
+  .step b { display:block; font-size:13px; } .step span { color:var(--muted); font-size:12px; }
+  .arrow { align-self:center; color:#9aa0b4; }
+  form .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  input { font:inherit; width:100%; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input:focus { outline:2px solid var(--brand-soft); border-color:var(--brand); }
+  .badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:600; }
+  .MATCH { background:var(--green-soft); color:var(--green); } .REVIEW { background:var(--amber-soft); color:var(--amber); }
+  .NO_MATCH { background:#eef0f4; color:#4b5563; }
+  table { width:100%; border-collapse:collapse; } th { text-align:left; color:var(--muted); font-weight:550;
+          font-size:12px; text-transform:uppercase; letter-spacing:.03em; padding:7px 8px; border-bottom:1px solid var(--line); }
+  td { padding:7px 8px; border-bottom:1px solid #f0f1f5; vertical-align:top; }
+  tbody tr.clickable { cursor:pointer; } tbody tr.clickable:hover { background:#fafaff; }
+  tbody tr.selected { background:var(--brand-soft); }
+  .diff { background:#fff4d6; border-radius:4px; padding:0 3px; }
+  .golden { border:1px solid #d7dafc; background:linear-gradient(180deg,#f7f7ff,#fff); border-radius:12px; padding:14px; }
+  .golden .name { font-size:18px; font-weight:650; } .kv { display:grid; grid-template-columns:90px 1fr; gap:3px 10px;
+          margin-top:8px; font-size:13px; } .kv div:nth-child(odd) { color:var(--muted); }
+  .chip { display:inline-block; white-space:nowrap; background:#f1f2f6; border-radius:6px; padding:1px 7px; margin:2px 3px 0 0; font-size:12px; }
+  .reasons { margin:6px 0 0; padding-left:18px; color:#374151; font-size:12.5px; }
+  .reasons li.neg { color:var(--red); } .reasons li.pos { color:var(--green); }
+  .cand { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; }
+  .muted { color:var(--muted); } .search { display:flex; gap:8px; margin-bottom:10px; }
+  .bar-label { font-size:11px; fill:#6b7280; } .scroll { max-height:520px; overflow:auto; }
+  .pair { display:grid; grid-template-columns:1fr 1fr 220px; gap:12px; border-bottom:1px solid #f0f1f5; padding:10px 0; font-size:13px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin-top:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">1P</div>
+  <div><h1>OneProfile</h1><div class="sub">Customer identity resolution: one record per real person</div></div>
+  <div class="spacer"></div>
+  <span class="muted" id="runinfo"></span>
+  <button id="rerun">↻ Re-run dedupe</button>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <h2>How a record is resolved</h2>
+    <div class="pipeline" id="pipeline"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Match score distribution</h2>
+      <p class="hint">Every candidate pair gets a Fellegi-Sunter style score. Pairs at 6+ merge automatically; 4 to 6 go to a human.</p>
+      <svg id="hist" width="100%" height="210"></svg>
+      <div class="legend"><span><i style="background:#f2b453"></i>Needs review (4–6)</span><span><i style="background:#22a35a"></i>Auto-merge (6+)</span></div>
+    </div>
+    <div class="card">
+      <h2>Records per customer</h2>
+      <p class="hint">How many source records were merged into each golden record.</p>
+      <svg id="sizes" width="100%" height="210"></svg>
+      <div class="legend" id="srcs"></div>
+    </div>
+  </section>
+
+  <section class="grid-detail">
+    <div class="card">
+      <h2>Check a new customer</h2>
+      <p class="hint">Real-time duplicate check, the way a CRM would call it before creating a contact.</p>
+      <form id="checkForm">
+        <div class="row"><input name="firstName" placeholder="First name"><input name="lastName" placeholder="Last name"></div>
+        <div class="row"><input name="email" placeholder="Email"><input name="phone" placeholder="Phone"></div>
+        <div class="row"><input name="street" placeholder="Street"><input name="zip" placeholder="ZIP"></div>
+        <button class="primary" type="submit">Check for duplicates</button>
+        <button type="button" id="saveBtn">Save to CRM</button>
+      </form>
+      <div id="checkResult"></div>
+    </div>
+
+    <div class="card">
+    <h2>Review queue <span class="muted" id="revCount"></span></h2>
+    <p class="hint">Borderline pairs the engine will not merge on its own. A data steward decides.</p>
+    <div id="review"></div>
+  </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Merged customers <span class="muted" id="custCount"></span></h2>
+      <p class="hint">Click a customer to see the golden record, the source records behind it and the match evidence.</p>
+      <div class="search"><input id="q" placeholder="Search name, email, phone or record id"></div>
+      <div class="grid-detail" style="grid-template-columns: 1fr 1.4fr; gap:18px">
+        <div class="scroll"><table><thead><tr><th>Customer</th><th>Records</th><th>Confidence</th></tr></thead>
+          <tbody id="custRows"></tbody></table></div>
+        <div id="detail"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString('en-US');
+const pct = x => (x * 100).toFixed(1) + '%';
+const esc = s => s == null ? '' : String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api = (p, o) => fetch(p, o).then(r => r.json());
+
+async function loadStats() {
+  const s = await api('/api/stats');
+  const a = s.accuracy;
+  const cards = [
+    ['Records in', fmt(s.records), 'from ' + Object.keys(s.sources).length + ' source systems'],
+    ['Unique customers', fmt(s.customers), fmt(s.duplicatesMerged) + ' duplicates merged'],
+    ['Duplicate rate', pct(s.duplicatesMerged / s.records), 'of records were repeats'],
+    ['Comparisons avoided', pct(s.comparisonsAvoided), fmt(s.candidatePairs) + ' of ' + fmt(s.allPairs) + ' pairs scored'],
+  ];
+  if (a) cards.push(['Precision', pct(a.precision), 'merges that were correct'],
+                    ['Recall', pct(a.recall), 'real duplicates found'],
+                    ['F1 score', pct(a.f1), 'vs ' + fmt(a.trueCustomers) + ' true customers'],
+                    ['Pending review', fmt(s.pendingReview), 'borderline pairs']);
+  $('#kpis').innerHTML = cards.map(c => `<div class="kpi"><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="note">${c[2]}</div></div>`).join('');
+  $('#runinfo').textContent = `Batch run: ${fmt(s.records)} records in ${fmt(s.millis)} ms`;
+  const steps = [
+    ['1 · Normalize', 'nicknames, Gmail dots, +tags, phone & address formats'],
+    ['2 · Block', fmt(s.candidatePairs) + ' candidate pairs instead of ' + fmt(s.allPairs)],
+    ['3 · Score', 'Jaro-Winkler, Soundex, weighted evidence per field'],
+    ['4 · Cluster', 'union-find links matches into ' + fmt(s.customers) + ' customers'],
+    ['5 · Golden record', 'survivorship rules pick the best value per field'],
+  ];
+  $('#pipeline').innerHTML = steps.map((x, i) => (i ? '<div class="arrow">→</div>' : '') + `<div class="step"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  bars('#hist', Object.entries(s.scoreHistogram).map(([k, v]) => [k == 20 ? '20+' : k, v, +k >= 6 ? '#22a35a' : '#f2b453']));
+  bars('#sizes', Object.entries(s.clusterSizes).map(([k, v]) => [k == 6 ? '6+' : k, v, '#6366f1']));
+  $('#srcs').innerHTML = Object.entries(s.sources).map(([k, v]) => `<span class="chip">${esc(k)} · ${fmt(v)}</span>`).join('');
+}
+
+function bars(sel, data) {
+  const svg = $(sel), W = 600, H = 210, pad = 26, max = Math.max(...data.map(d => d[1]));
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const bw = (W - pad * 2) / data.length;
+  svg.innerHTML = data.map((d, i) => {
+    const h = (H - 50) * d[1] / max, x = pad + i * bw, y = H - 24 - h;
+    return `<rect x="${x + 3}" y="${y}" width="${bw - 6}" height="${h}" rx="3" fill="${d[2]}"></rect>
+      <text class="bar-label" x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${d[0]}</text>
+      <text class="bar-label" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle">${fmt(d[1])}</text>`;
+  }).join('');
+}
+
+const reasonList = rs => '<ul class="reasons">' + rs.map(r => `<li class="${r.startsWith('-') ? 'neg' : r.startsWith('+') ? 'pos' : ''}">${esc(r)}</li>`).join('') + '</ul>';
+
+async function check(save) {
+  const body = Object.fromEntries(new FormData($('#checkForm')));
+  const r = await api(save ? '/api/customers' : '/api/customers/check', {method: 'POST', body: JSON.stringify(body)});
+  if (r.error) { $('#checkResult').innerHTML = `<p style="color:var(--red)">${esc(r.error)}</p>`; return; }
+  const label = {MATCH: 'Duplicate found', REVIEW: 'Possible duplicate', NO_MATCH: 'New customer'}[r.decision];
+  let html = `<div style="margin-top:14px"><span class="badge ${r.decision}">${label}</span>
+    ${save ? `<span class="muted"> saved as part of ${esc(r.customerId)}</span>` : ''}</div>`;
+  html += r.candidates.map(c => `<div class="cand"><div><b>${esc(c.record.firstName)} ${esc(c.record.lastName)}</b>
+     <span class="muted">${esc(c.customerId)} · ${esc(c.record.recordId)} · ${esc(c.record.source)}</span>
+     <span class="badge ${c.match.decision}" style="float:right">score ${c.match.score}</span></div>
+     <div class="muted">${esc(c.record.email) || '-'} · ${esc(c.record.phone) || '-'} · ${esc(c.record.street) || '-'}</div>
+     ${reasonList(c.match.reasons)}</div>`).join('');
+  $('#checkResult').innerHTML = html;
+  if (save) { loadStats(); loadCustomers(); }
+}
+
+let current = null;
+async function loadCustomers(selectFirst) {
+  const r = await api('/api/customers?limit=80&q=' + encodeURIComponent($('#q').value));
+  $('#custCount').textContent = '· ' + fmt(r.total);
+  $('#custRows').innerHTML = r.customers.map(c => `<tr class="clickable ${c.customerId === current ? 'selected' : ''}" data-id="${c.customerId}">
+    <td><b>${esc(c.name)}</b><div class="muted">${esc(c.email) || esc(c.phone) || ''}</div></td>
+    <td>${c.records}</td><td>${Math.round(c.confidence * 100)}%</td></tr>`).join('');
+  document.querySelectorAll('#custRows tr').forEach(tr => tr.onclick = () => showCustomer(tr.dataset.id));
+  if (selectFirst && r.customers.length) await showCustomer(r.customers[0].customerId);
+}
+
+async function showCustomer(id) {
+  current = id;
+  document.querySelectorAll('#custRows tr').forEach(tr => tr.classList.toggle('selected', tr.dataset.id === id));
+  const c = await api('/api/customers/' + id);
+  const g = c.golden;
+  const fields = ['firstName', 'lastName', 'email', 'phone', 'street'];
+  const norm = v => { const t = (v || '').toLowerCase().replace(/[^a-z0-9@]/g, '');
+    return /^\d{10,}$/.test(t) ? t.slice(-10) : t; };
+  const cell = (r, f) => { const v = r[f]; if (!v) return '<span class="muted">–</span>';
+    const gv = f === 'email' ? g.email : g[f]; return norm(v) === norm(gv) ? esc(v) : `<span class="diff">${esc(v)}</span>`; };
+  $('#detail').innerHTML = `<div class="golden"><div class="muted" style="font-size:12px">GOLDEN RECORD · ${esc(g.customerId)}</div>
+      <div class="name">${esc(g.firstName)} ${esc(g.lastName)}</div>
+      <div class="kv"><div>Email</div><div>${esc(g.email) || '–'}${g.otherEmails.length ? `<div class="muted">also ${g.otherEmails.map(esc).join(', ')}</div>` : ''}</div>
+      <div>Phone</div><div>${esc(g.phone) || '–'}</div><div>Address</div><div>${esc(g.street) || '–'}${g.city ? ', ' + esc(g.city) + ', ' + esc(g.state) + ' ' + esc(g.zip) : ''}</div>
+      <div>Sources</div><div>${g.sources.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>
+      <div>Confidence</div><div>${Math.round(g.confidence * 100)}%</div></div></div>
+    <h2 style="font-size:13px;margin:14px 0 4px">${c.records.length} source records <span class="muted">(highlighted = differs from golden)</span></h2>
+    <table><thead><tr><th>Record</th><th>Name</th><th>Email</th><th>Phone</th><th></th></tr></thead><tbody>
+    ${c.records.map(r => `<tr><td>${esc(r.recordId)}<div class="muted">${esc(r.source)}</div></td>
+      <td>${cell(r, 'firstName')} ${cell(r, 'lastName')}</td><td>${cell(r, 'email')}</td><td>${cell(r, 'phone')}</td>
+      <td>${c.records.length > 1 ? `<button class="small" onclick="unmerge('${r.recordId}')">Unmerge</button>` : ''}</td></tr>`).join('')}
+    </tbody></table>
+    ${c.links.length ? `<h2 style="font-size:13px;margin:14px 0 4px">Why they were merged</h2>` + c.links.slice(0, 2).map(l =>
+      `<div class="cand"><b>${esc(l.leftId)} ↔ ${esc(l.rightId)}</b> <span class="badge MATCH">score ${l.score}</span>${reasonList(l.reasons)}</div>`).join('') : ''}`;
+}
+
+async function unmerge(recordId) {
+  await api(`/api/records/${recordId}/unmerge`, {method: 'POST'});
+  await loadStats(); await loadCustomers(); if (current) showCustomer(current);
+}
+
+async function loadReview() {
+  const r = await api('/api/review');
+  const s = await api('/api/stats');
+  $('#revCount').textContent = '· ' + fmt(s.pendingReview) + ' pairs (top ' + r.length + ' shown)';
+  const rec = x => `<div><b>${esc(x.firstName)} ${esc(x.lastName)}</b> <span class="muted">${esc(x.recordId)} · ${esc(x.source)}</span>
+     <div class="muted">${esc(x.email) || '–'}<br>${esc(x.phone) || '–'}<br>${esc(x.street) || '–'}</div></div>`;
+  $('#review').innerHTML = r.slice(0, 5).map(p => `<div class="pair">${rec(p.left)}${rec(p.right)}
+     <div><span class="badge REVIEW">score ${p.match.score}</span>${reasonList(p.match.reasons)}</div></div>`).join('');
+}
+
+async function prefill() {
+  const list = await api('/api/customers?limit=1');
+  if (!list.customers.length) return;
+  const c = await api('/api/customers/' + list.customers[0].customerId);
+  const g = c.golden, f = $('#checkForm');
+  f.firstName.value = g.firstName.slice(0, 1) + '.';
+  f.lastName.value = g.lastName.toUpperCase();
+  f.email.value = g.email ? g.email.replace('@', '+promo@') : '';
+  f.phone.value = g.phone ? g.phone.replace(/\D/g, '').slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3') : '';
+  check(false);
+}
+
+$('#checkForm').onsubmit = e => { e.preventDefault(); check(false); };
+$('#saveBtn').onclick = () => check(true);
+let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(() => loadCustomers(true), 250); };
+$('#rerun').onclick = async () => { $('#rerun').textContent = 'Running…'; await api('/api/dedupe/run', {method: 'POST'});
+  $('#rerun').textContent = '↻ Re-run dedupe'; loadStats(); loadCustomers(true); loadReview(); };
+
+loadStats(); loadCustomers(true); loadReview(); prefill();
+</script>
+</body>
+</html>
